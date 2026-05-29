@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volleyball Live Scorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #F5F0E8;
+    --ink: #111111;
+    --accent-a: #E8372A;
+    --accent-b: #1A5CFF;
+    --mid: #888;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.1);
+    --dot-empty: #E0DAD0;
+    --dot-filled-a: var(--accent-a);
+    --dot-filled-b: var(--accent-b);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    padding: 2rem 1rem 3rem;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .header-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 3.2rem);
+    letter-spacing: 0.08em;
+    color: var(--ink);
+    line-height: 1;
+  }
+
+  .header-sub {
+    font-size: 12px;
+    font-weight: 300;
+    color: var(--mid);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .status-bar {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .badge {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    padding: 4px 14px;
+    border-radius: 100px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .badge-deuce {
+    background: #FFF3CD;
+    color: #856404;
+    border: 1px solid #F0C040;
+    animation: pulse-badge 1.2s ease-in-out infinite;
+  }
+
+  .badge-set {
+    background: transparent;
+    color: var(--mid);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--border);
+  }
+
+  .badge-winner {
+    font-size: 16px;
+    padding: 6px 18px;
+    animation: winner-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .badge-winner-a { background: var(--accent-a); color: white; }
+  .badge-winner-b { background: var(--accent-b); color: white; }
+
+  @keyframes pulse-badge {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  @keyframes winner-pop {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .court {
+    width: 100%;
+    max-width: 540px;
+    display: grid;
+    grid-template-columns: 1fr 48px 1fr;
+    align-items: stretch;
+    gap: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 2px 24px rgba(0,0,0,0.07);
+  }
+
+  .team-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1.25rem 1.5rem;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .team-panel.leading {
+    background: rgba(0,0,0,0.015);
+  }
+
+  .team-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 6px;
+  }
+
+  .team-name-input {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+    background: transparent;
+    border: none;
+    outline: none;
+    text-align: center;
+    width: 100%;
+    cursor: pointer;
+    border-bottom: 1.5px solid transparent;
+    transition: border-color 0.15s;
+    padding-bottom: 2px;
+  }
+
+  .team-name-input:focus {
+    border-bottom-color: var(--border);
+  }
+
+  .score-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 8rem);
+    line-height: 1;
+    margin: 0.5rem 0 0.75rem;
+    transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.15s;
+    color: var(--ink);
+  }
+
+  .score-display.bump {
+    transform: scale(1.18);
+  }
+
+  .score-display.a-color { color: var(--accent-a); }
+  .score-display.b-color { color: var(--accent-b); }
+
+  .set-dots {
+    display: flex;
+    gap: 7px;
+    margin-bottom: 1.25rem;
+  }
+
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--dot-empty);
+    transition: background 0.25s, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .dot.won-a { background: var(--dot-filled-a); transform: scale(1.15); }
+  .dot.won-b { background: var(--dot-filled-b); transform: scale(1.15); }
+
+  .score-btn {
+    width: 100%;
+    padding: 14px 0;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--ink);
+    transition: background 0.12s, transform 0.08s, border-color 0.12s, color 0.12s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .score-btn:hover:not(:disabled) { background: rgba(0,0,0,0.04); border-color: rgba(0,0,0,0.22); }
+  .score-btn:active:not(:disabled) { transform: scale(0.96); }
+  .score-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+
+  .btn-a:not(:disabled):hover { border-color: var(--accent-a); color: var(--accent-a); }
+  .btn-b:not(:disabled):hover { border-color: var(--accent-b); color: var(--accent-b); }
+
+  .divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--cream);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    color: var(--mid);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.05em;
+    gap: 8px;
+    padding: 8px 0;
+    user-select: none;
+  }
+
+  .divider-vs {
+    font-size: 0.9rem;
+    opacity: 0.5;
+  }
+
+  .actions {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .action-btn {
+    flex: 1;
+    padding: 10px 0;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--mid);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+
+  .action-btn:hover { background: var(--surface); color: var(--ink); border-color: rgba(0,0,0,0.22); }
+  .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .action-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  .history {
+    width: 100%;
+    max-width: 540px;
+    margin-top: 1.5rem;
+  }
+
+  .history-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--mid);
+    text-align: center;
+    margin-bottom: 10px;
+  }
+
+  .history-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .history-row {
+    display: grid;
+    grid-template-columns: 1fr 72px 1fr;
+    padding: 10px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    animation: row-in 0.3s ease;
+  }
+
+  .history-row:last-child { border-bottom: none; }
+
+  @keyframes row-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .history-row .set-label {
+    text-align: center;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--mid);
+  }
+
+  .history-row .score-a { text-align: right; padding-right: 10px; }
+  .history-row .score-b { text-align: left; padding-left: 10px; }
+  .history-row .winner-score { font-weight: 500; color: var(--ink); }
+  .history-row .loser-score { color: var(--mid); }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-title">Volleyball Scorer</div>
+  <div class="header-sub">Best of 5 Sets</div>
+</header>
+
+<div class="status-bar" id="status-bar">
+  <span class="badge badge-set" id="set-label">Set 1</span>
+</div>
+
+<div class="court">
+  <div class="team-panel" id="panel-a">
+    <div class="team-label">Team</div>
+    <input class="team-name-input" id="name-a" value="Team A" maxlength="12" spellcheck="false" aria-label="Team A name">
+    <div class="score-display" id="score-a">0</div>
+    <div class="set-dots" id="dots-a"></div>
+    <button class="score-btn btn-a" id="btn-a" onclick="addPoint(0)">+ Point</button>
+  </div>
+
+  <div class="divider">
+    <span class="divider-vs">VS</span>
+  </div>
+
+  <div class="team-panel" id="panel-b">
+    <div class="team-label">Team</div>
+    <input class="team-name-input" id="name-b" value="Team B" maxlength="12" spellcheck="false" aria-label="Team B name">
+    <div class="score-display" id="score-b">0</div>
+    <div class="set-dots" id="dots-b"></div>
+    <button class="score-btn btn-b" id="btn-b" onclick="addPoint(1)">+ Point</button>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="action-btn" id="undo-btn" onclick="undoPoint()" disabled>
+    <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    Undo
+  </button>
+  <button class="action-btn" onclick="resetMatch()">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    Reset match
+  </button>
+</div>
+
+<div class="history" id="history-section" style="display:none">
+  <div class="history-title">Set history</div>
+  <div class="history-table" id="history-rows"></div>
+</div>
+
+<script>
+const MAX_SETS = 3;
+let state = freshState();
+let snapshots = [];
+
+function freshState() {
+  return { pts: [0, 0], sets: [0, 0], done: false, log: [] };
+}
+
+function addPoint(team) {
+  if (state.done) return;
+  snapshots.push(JSON.parse(JSON.stringify(state)));
+  state.pts[team]++;
+  checkSetEnd();
+  render();
+  bumpAnim(team);
+}
+
+function checkSetEnd() {
+  const [a, b] = state.pts;
+  if ((a < 25 && b < 25) || Math.abs(a - b) < 2) return;
+  if (Math.max(a, b) < 25) return;
+  const winner = a > b ? 0 : 1;
+  state.log.push([...state.pts]);
+  state.sets[winner]++;
+  if (state.sets[winner] >= MAX_SETS) {
+    state.done = true;
+  } else {
+    state.pts = [0, 0];
+  }
+}
+
+function undoPoint() {
+  if (!snapshots.length) return;
+  state = snapshots.pop();
+  render();
+}
+
+function resetMatch() {
+  snapshots = [];
+  state = freshState();
+  render();
+}
+
+function bumpAnim(team) {
+  const el = document.getElementById(team === 0 ? 'score-a' : 'score-b');
+  el.classList.remove('bump');
+  void el.offsetWidth;
+  el.classList.add('bump');
+  setTimeout(() => el.classList.remove('bump'), 200);
+}
+
+function render() {
+  const [a, b] = state.pts;
+  const [sa, sb] = state.sets;
+  const nameA = document.getElementById('name-a').value || 'Team A';
+  const nameB = document.getElementById('name-b').value || 'Team B';
+
+  document.getElementById('score-a').textContent = a;
+  document.getElementById('score-b').textContent = b;
+
+  renderDots('dots-a', sa, 'a');
+  renderDots('dots-b', sb, 'b');
+
+  const leading = a !== b ? (a > b ? 0 : 1) : -1;
+  document.getElementById('panel-a').classList.toggle('leading', leading === 0);
+  document.getElementById('panel-b').classList.toggle('leading', leading === 1);
+
+  document.getElementById('btn-a').disabled = state.done;
+  document.getElementById('btn-b').disabled = state.done;
+  document.getElementById('undo-btn').disabled = snapshots.length === 0;
+
+  const bar = document.getElementById('status-bar');
+  const isDeuce = a >= 24 && b >= 24 && a === b;
+  if (state.done) {
+    const wi = state.sets[0] >= MAX_SETS ? 0 : 1;
+    const wName = wi === 0 ? nameA : nameB;
+    bar.innerHTML = `<span class="badge badge-winner badge-winner-${wi === 0 ? 'a' : 'b'}">🏐 ${wName} wins the match!</span>`;
+  } else if (isDeuce) {
+    bar.innerHTML = `<span class="badge badge-deuce">⚡ Deuce</span>`;
+  } else {
+    bar.innerHTML = `<span class="badge badge-set">Set ${state.log.length + 1}</span>`;
+  }
+
+  renderHistory(nameA, nameB);
+}
+
+function renderDots(id, won, team) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  for (let i = 0; i < MAX_SETS; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i < won ? ` won-${team}` : '');
+    el.appendChild(d);
+  }
+}
+
+function renderHistory(nameA, nameB) {
+  const section = document.getElementById('history-section');
+  const rows = document.getElementById('history-rows');
+  if (!state.log.length) { section.style.display = 'none'; return; }
+  section.style.display = 'block';
+  rows.innerHTML = state.log.map(([a, b], i) => {
+    const aWon = a > b;
+    return `<div class="history-row">
+      <div class="score-a ${aWon ? 'winner-score' : 'loser-score'}">${a}</div>
+      <div class="set-label">Set ${i + 1}</div>
+      <div class="score-b ${!aWon ? 'winner-score' : 'loser-score'}">${b}</div>
+    </div>`;
+  }).join('');
+}
+
+render();
+</script>
+</body>
+</html>
